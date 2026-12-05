@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AquaWatch Dashboard</title>
+  <link rel="stylesheet" href="/dashboard/style.css?v=final-ui1" />
+  <script src="/dashboard/assets/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">AquaWatch</p>
+        <h1>Water Pipeline Monitoring</h1>
+        <p class="subtitle">Real-time monitoring of water flow, pressure, connected pipelines, and reservoir levels.</p>
+      </div>
+      <div class="topbar-meta">
+        <div class="status-pill"><span class="dot"></span><span id="healthText">Checking system...</span></div>
+        <div class="meta-block">
+          <span class="meta-label">Last reading</span>
+          <strong id="lastReading">—</strong>
+        </div>
+      </div>
+    </header>
+
+    <section class="summary-grid" id="summaryGrid">
+      <article class="summary-card">
+        <span class="card-label">Total readings</span>
+        <strong class="card-value" id="totalReadings">—</strong>
+      </article>
+      <article class="summary-card">
+        <span class="card-label">Pipelines</span>
+        <strong class="card-value" id="pipelineCount">—</strong>
+      </article>
+      <article class="summary-card alert-card">
+        <span class="card-label">Anomalous readings</span>
+        <strong class="card-value" id="anomalyCount">—</strong>
+      </article>
+      <article class="summary-card">
+        <span class="card-label">Recent connection alert windows (max 100)</span>
+        <strong class="card-value" id="connectionLeakCount">—</strong>
+      </article>
+    </section>
+
+    <div class="content-grid">
+      <section class="panel panel-wide">
+        <div class="panel-head row-between">
+          <div>
+            <h2>Network overview</h2>
+            <p class="panel-note">Blue: flowing. Gray: no flow or no recent data. Orange: warning / possible gap. Red: critical / persistent gap.</p>
+          </div>
+          <div class="legend-group">
+            <span class="legend"><span class="legend-box normal"></span>Normal</span>
+            <span class="legend"><span class="legend-box warning"></span>Warning</span>
+            <span class="legend"><span class="legend-box critical"></span>Critical</span>
+            <span class="legend"><span class="legend-box inactive"></span>Inactive</span>
+          </div>
+        </div>
+        <div class="network-controls"><label for="networkMode">Network view </label><select id="networkMode"><option value="live">Live</option><option value="snapshot">Latest recorded snapshot</option></select><span id="networkStatus" aria-live="polite"></span></div>
+        <div class="network-wrap">
+          <svg id="networkSvg" viewBox="0 0 1040 410" aria-label="pipeline network"></svg>
+        </div>
+      </section>
+
+      <section class="panel panel-wide">
+        <div class="panel-head">
+          <h2>Latest pipe status</h2>
+          <p class="panel-note">Most recent reading for each pipeline.</p>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Pipe</th>
+                <th>Zone</th>
+                <th>Pressure</th>
+                <th>Loss %</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="pipeTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head row-between">
+          <div>
+            <h2>Pipeline history</h2>
+            <p class="panel-note">Pressure and loss trend for a selected pipe.</p>
+          </div>
+          <div class="control-group">
+            <label for="pipeSelect">Pipe</label>
+            <select id="pipeSelect"></select>
+          </div>
+        </div>
+        <div class="chart-frame"><canvas id="pressureChart"></canvas></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Anomaly distribution</h2>
+          <p class="panel-note">Current anomaly types recorded in the processed telemetry.</p>
+        </div>
+        <div class="chart-frame"><canvas id="anomalyChart"></canvas></div>
+      </section>
+
+      <section class="panel panel-wide reservoir-panel">
+        <div class="panel-head row-between">
+          <div>
+            <h2>Reservoir and demand</h2>
+            <p class="panel-note">Latest available measurements by zone. Charts show minute averages; the period ends at the latest recorded event.</p>
+          </div>
+          <div class="control-group">
+            <label for="rangeSelect">Window</label>
+            <select id="rangeSelect">
+              <option value="60">Last 1 hour</option>
+              <option value="360">Last 6 hours</option>
+              <option value="720" selected>Last 12 hours</option>
+              <option value="900">Last 15 hours</option>
+            </select>
+          </div>
+        </div>
+        <div id="reservoirLevels" class="tank-grid"></div><div class="reservoir-charts"><div><h3>Reservoir level (%)</h3><div class="chart-frame"><canvas id="reservoirChart"></canvas></div></div><div><h3>Expected demand (L/s)</h3><div class="chart-frame"><canvas id="demandChart"></canvas></div></div></div>
+      </section>
+
+      <section class="panel panel-wide">
+        <div class="panel-head">
+          <h2>Historical connection alerts</h2>
+          <p class="panel-note">Overlapping alert windows for the same connection are grouped. Latest 100 alert windows, not a complete incident history.</p>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Upstream</th>
+                <th>Downstream</th>
+                <th>First window</th><th>Last window end</th><th>Max gap (L/s)</th><th>Max gap %</th><th>Windows</th>
+              </tr>
+            </thead>
+            <tbody id="connectionTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel panel-wide">
+        <div class="panel-head">
+          <h2>Recent incidents</h2>
+          <p class="panel-note">Matching abnormal readings within 30 seconds are grouped. Last 15 recorded hours, up to 500 latest abnormal readings. Counts describe the returned sample, not distinct incidents in the entire database.</p>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>First seen</th><th>Last seen</th>
+                <th>Pipe</th>
+                <th>Zone</th>
+                <th>Anomaly</th>
+                <th>Severity</th>
+                <th>Min pressure</th>
+                <th>Min reservoir</th><th>Sample readings</th>
+              </tr>
+            </thead>
+            <tbody id="alertsTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <section class="about-panel">
+      <h2>About the project</h2>
+      <p>
+        AquaWatch monitors water flow, pressure, and reservoir levels using simulated sensor telemetry.
+        The project processes streaming data through Apache Kafka, NiFi, Spark, and PostgreSQL to identify
+        pipe bursts, major leaks, low-reservoir conditions, and persistent flow gaps between connected pipelines.
+      </p>
+    </section>
+
+    <footer class="site-footer">© 2026 AquaWatch</footer>
+  </div>
+
+  <script src="/dashboard/app.js?v=final-ui1"></script>
+</body>
+</html>

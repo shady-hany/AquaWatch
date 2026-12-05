@@ -1,0 +1,38 @@
+
+# Local environment
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# IDE
+.idea/
+.vscode/
+
+# Spark runtime
+spark/ivy-cache/
+spark/checkpoints/
+*.log
+
+# Local dependencies
+AquaWatch_Offline/
+python-wheels/
+offline/
+
+# Private configuration
+*.p12
+*.pem
+*.key
+flow.json.gz
+nifi.properties
+
+# Temporary and generated files
+*.bak
+*.zip
+*.dump
+*.sql.gz

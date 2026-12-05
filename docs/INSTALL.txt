@@ -1,0 +1,13 @@
+AquaWatch Network Overview Refresh
+
+What changed:
+- Replaced the previous light network card with a darker, cleaner zone-based pipeline visual.
+- PIPE-007 is highlighted in red.
+- The leak is shown at the junction between PIPE-006 and PIPE-007 instead of coloring every nearby pipe red.
+- PIPE-006 and PIPE-008 remain normal unless the data itself marks them otherwise.
+
+How to apply:
+1. Extract this ZIP in the AquaWatch project root.
+2. Overwrite frontend/app.js and frontend/style.css when prompted.
+3. Open http://localhost:8000/dashboard/
+4. Press Ctrl + F5 to hard refresh.
